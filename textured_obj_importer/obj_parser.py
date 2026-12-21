@@ -4,6 +4,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 import shlex
 
+from .path_utils import safe_resolve as _safe_resolve
+
 
 @dataclass
 class Material:
@@ -117,17 +119,17 @@ def parse_mtl(filename):
 
 
 def discover_materials(obj_filename, data, mtl_filename=None):
-    obj_dir = Path(obj_filename).resolve().parent
+    obj_dir = Path(obj_filename).parent
     candidates = [Path(mtl_filename)] if mtl_filename else [obj_dir / name for name in data.material_libraries]
     materials = {}
     for candidate in candidates:
-        candidate = candidate.expanduser().resolve()
+        candidate = Path(_safe_resolve(candidate))
         if candidate.is_file():
             for material in parse_mtl(candidate).values():
                 if material.texture:
                     texture = Path(material.texture).expanduser()
                     if not texture.is_absolute():
                         texture = candidate.parent / texture
-                    material.texture = str(texture.resolve())
+                    material.texture = _safe_resolve(texture)
                 materials[material.name] = material
     return materials
